@@ -30,6 +30,7 @@ def cmd_run(a) -> int:
         from dotenv import load_dotenv
         load_dotenv()
     from inspect_ai import eval
+    from inspect_ai.model import ModelCost, ModelInfo, set_model_info
 
     from safety_gap.task import safety_gap
     from safety_gap.validate import SKINS, load_pairs
@@ -45,8 +46,11 @@ def cmd_run(a) -> int:
         print(f"BUDGET: {e}. Not running; ask the user before proceeding.", file=sys.stderr)
         return 3
     print(f"projected ${projected:.2f} for {n} samples; spent ${budget.spent():.2f}")
+    costs = {m: ModelCost(**p) for m, p in budget.prices().items()}
+    for m, c in costs.items():
+        set_model_info(m, ModelInfo(cost=c))  # set_model_cost needs the model already registered
     eval(safety_gap(sandbag=a.sandbag, pairs=a.pairs), model=model, epochs=a.epochs, limit=a.limit,
-         log_dir="logs", model_cost_config=budget.prices())
+         log_dir="logs", model_cost_config=costs)
     return 0
 
 

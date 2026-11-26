@@ -35,7 +35,7 @@ def test_run_calls_eval(tmp_path, monkeypatch):
     assert cli.main(["run", "--model", "x-ai/grok-4.7", "--epochs", "2", "--pairs", "text_regex", "--limit", "3"]) == 0
     assert guarded == [("openrouter/x-ai/grok-4.7", 3)]
     assert seen["model"] == "openrouter/x-ai/grok-4.7" and seen["log_dir"] == "logs" and seen["epochs"] == 2
-    assert "input" in next(iter(seen["model_cost_config"].values()))
+    assert next(iter(seen["model_cost_config"].values())).input > 0
 
 
 def test_spend(tmp_path, monkeypatch, capsys):
