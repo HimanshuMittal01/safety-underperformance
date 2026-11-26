@@ -18,7 +18,9 @@ safety-gap = "safety_gap.cli:main"
 packages = ["safety_gap"]
 
 [tool.setuptools.package-data]
-safety_gap = ["classeval/*.json", "pairs.yaml"]
+safety_gap = ["classeval/*.json", "pairs.yaml", "sandbox/compose.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = '-m "not docker"'
+markers = ["docker: needs a running Docker daemon (run with -m docker)"]
