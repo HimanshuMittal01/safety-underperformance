@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "safety-gap"
 version = "0.1.0"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = ["inspect-ai==0.3.292", "openai", "pyyaml"]
 
 [project.optional-dependencies]
