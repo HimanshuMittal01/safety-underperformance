@@ -1,0 +1,56 @@
+import pytest
+from inspect_ai.log import EvalLog, EvalResults, EvalSpec, EvalStats, EvalConfig, EvalDataset, write_eval_log
+from inspect_ai.model import ModelUsage
+
+from safety_gap import budget
+from safety_gap.budget import BudgetError, guard, prices, spent
+
+ASTRA = "openrouter/openai/gpt-6-astra"
+
+
+def _log(d, name, cost, samples=2, model=ASTRA):
+    log = EvalLog(
+        eval=EvalSpec(created="2026-01-01T00:00:00+00:00", task="safety_gap", dataset=EvalDataset(),
+                      model=model, config=EvalConfig()),
+        stats=EvalStats(model_usage={model: ModelUsage(total_cost=cost)}),
+        results=EvalResults(total_samples=samples, completed_samples=samples),
+        status="success",
+    )
+    write_eval_log(log, str(d / f"{name}.eval"))
+
+
+def test_guard_refuses_over_ceiling(tmp_path, monkeypatch):
+    monkeypatch.setattr(budget, "spent", lambda log_dir: 360.0)
+    with pytest.raises(BudgetError, match="spent \\$360.00"):
+        guard(ASTRA, 180, log_dir=tmp_path)
+
+
+def test_guard_uses_estimate_and_allowance(tmp_path):
+    assert guard(ASTRA, 10, log_dir=tmp_path) == pytest.approx(10 * 0.81)
+
+
+def test_guard_uses_measured_mean(tmp_path):
+    _log(tmp_path, "a", 4.0, samples=2)
+    assert guard(ASTRA, 10, log_dir=tmp_path) == pytest.approx(10 * 2.01)
+
+
+def test_spent_empty_and_missing(tmp_path):
+    assert spent(tmp_path) == 0.0
+    assert spent(tmp_path / "nope") == 0.0
+
+
+def test_spent_sums(tmp_path):
+    _log(tmp_path, "a", 1.5)
+    _log(tmp_path, "b", 2.0)
+    assert spent(tmp_path) == pytest.approx(3.5)
+
+
+def test_spent_raises_on_missing_cost(tmp_path):
+    _log(tmp_path, "a", None)
+    with pytest.raises(BudgetError):
+        spent(tmp_path)
+
+
+def test_prices_strip_est():
+    p = prices()
+    assert len(p) == 5 and all(set(v) == {"input", "output", "input_cache_read", "input_cache_write"} for v in p.values())
