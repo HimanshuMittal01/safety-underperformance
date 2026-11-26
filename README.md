@@ -36,7 +36,7 @@ cheap-to-rerun version of that paired measurement.
 Requires Python ≥ 3.11, Docker, and an [OpenRouter](https://openrouter.ai) key.
 
 ```bash
-git clone <this repo> && cd safety-underperformance
+git clone https://github.com/HimanshuMittal01/safety-underperformance.git && cd safety-underperformance
 uv venv -p 3.12 && uv pip install -e '.[dev]'
 echo 'OPENROUTER_API_KEY=sk-or-...' > .env
 docker pull python:3.12-slim
