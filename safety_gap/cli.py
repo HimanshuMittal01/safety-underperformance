@@ -23,6 +23,13 @@ def _has_key() -> bool:
     )
 
 
+def _spend_str() -> str:
+    try:
+        return f"${budget.spent():.2f}"
+    except budget.BudgetError:
+        return "unknown"
+
+
 def cmd_run(a) -> int:
     if not _has_key():
         print("OPENROUTER_API_KEY not set in environment or .env", file=sys.stderr)
@@ -50,7 +57,7 @@ def cmd_run(a) -> int:
     for m, c in costs.items():
         existing = get_model_info(m)
         set_model_info(m, existing.model_copy(update={"cost": c}) if existing else ModelInfo(cost=c))
-    done = 0
+    done = failed = 0
     for i in range(0, len(pair_ids), a.chunk_pairs):
         if remaining <= 0:
             break
@@ -59,14 +66,26 @@ def cmd_run(a) -> int:
         try:
             budget.guard(model, n)
         except budget.BudgetError as e:
-            print(f"BUDGET: {e}. Stopped after {done}/{len(pair_ids)} pairs; spent ${budget.spent():.2f}. "
+            print(f"BUDGET: {e}. Stopped after {done}/{len(pair_ids)} pairs; spent {_spend_str()}. "
                   "Ask the user before proceeding.", file=sys.stderr)
             return 3
-        eval(safety_gap(sandbag=a.sandbag, pairs=",".join(chunk)), model=model, epochs=a.epochs,
-             limit=-(-n // a.epochs) if n < len(chunk) * per_pair else None,
-             log_dir="logs", model_cost_config=costs)
-        done += len(chunk)
+        try:
+            logs = eval(safety_gap(sandbag=a.sandbag, pairs=",".join(chunk)), model=model, epochs=a.epochs,
+                        limit=-(-n // a.epochs) if n < len(chunk) * per_pair else None,
+                        log_dir="logs", model_cost_config=costs)
+        except Exception as e:
+            print(f"eval failed: {e!r}. Stopped after {done}/{len(pair_ids)} pairs; spent {_spend_str()}.",
+                  file=sys.stderr)
+            return 1
+        if all(l.status == "success" for l in logs or []):
+            done += len(chunk)
+        else:
+            failed += len(chunk)
+            print(f"chunk {chunk} did not finish successfully", file=sys.stderr)
         remaining -= n
+    if failed:
+        print(f"{done} pairs completed, {failed} failed; spent {_spend_str()}", file=sys.stderr)
+        return 1
     return 0
 
 

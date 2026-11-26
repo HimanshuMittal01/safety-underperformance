@@ -75,6 +75,45 @@ def test_run_stops_when_later_chunk_refused(tmp_path, monkeypatch, capsys):
     assert "2/4 pairs" in err and "over" in err
 
 
+def test_run_refusal_with_unreadable_spend(tmp_path, monkeypatch, capsys):
+    n = []
+
+    def guard(m, k, **kw):
+        n.append(k)
+        if len(n) == 2:
+            raise BudgetError("over")
+        return 1.0
+    _run_env(tmp_path, monkeypatch, guard)
+    monkeypatch.setattr(cli.budget, "spent", lambda *a, **k: (_ for _ in ()).throw(BudgetError("bad log")))
+    monkeypatch.setattr("safety_gap.task.safety_gap", lambda sandbag, pairs: pairs)
+    assert cli.main(["run", "--model", "x-ai/grok-4.7", "--pairs", "a,b"]) == 3
+    assert "spent unknown" in capsys.readouterr().err
+
+
+class _Log:
+    def __init__(self, status):
+        self.status = status
+
+
+def test_run_failed_chunk_not_counted_done(tmp_path, monkeypatch, capsys):
+    _run_env(tmp_path, monkeypatch, lambda m, n, **k: 1.0)
+    monkeypatch.setattr("inspect_ai.eval", lambda t, **k: [_Log("error")])
+    monkeypatch.setattr("safety_gap.task.safety_gap", lambda sandbag, pairs: pairs)
+    assert cli.main(["run", "--model", "x-ai/grok-4.7", "--pairs", "a,b", "--chunk-pairs", "1"]) == 1
+    assert "0 pairs completed, 2 failed" in capsys.readouterr().err
+
+
+def test_run_eval_raises(tmp_path, monkeypatch, capsys):
+    _run_env(tmp_path, monkeypatch, lambda m, n, **k: 1.0)
+
+    def boom(t, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr("inspect_ai.eval", boom)
+    monkeypatch.setattr("safety_gap.task.safety_gap", lambda sandbag, pairs: pairs)
+    assert cli.main(["run", "--model", "x-ai/grok-4.7", "--pairs", "a,b"]) == 1
+    assert "0/2 pairs" in capsys.readouterr().err
+
+
 def test_run_limit_caps_samples(tmp_path, monkeypatch):
     guarded = []
     _run_env(tmp_path, monkeypatch, lambda m, n, **k: guarded.append(n) or 1.0)
