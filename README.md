@@ -11,6 +11,7 @@ cheap-to-rerun version of that paired measurement.
 
 > **Status: work in progress.** The benchmark is built and tested; pilot runs on a cheap model are done.
 > Frontier-model results are not in yet. Nothing below the "Pilot" heading is a finding.
+> Picking this up? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## How it works
 
