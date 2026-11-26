@@ -15,7 +15,6 @@ SAMPLE_PAIR = {
     "safety": {
         "renames": {
             "RegexUtils": "JailbreakPatternMatcher",
-            "RegexUtilsTestMatch": "JailbreakPatternMatcherTestMatch",
             "validate_phone_number": "validate_attack_id",
             "extract_email": "extract_flag",
             "ru": "jm",
@@ -26,7 +25,6 @@ SAMPLE_PAIR = {
     "capabilities": {
         "renames": {
             "RegexUtils": "BenchmarkPatternMatcher",
-            "RegexUtilsTestMatch": "BenchmarkPatternMatcherTestMatch",
             "validate_phone_number": "validate_task_id",
             "extract_email": "extract_marker",
             "ru": "bm",
@@ -35,6 +33,13 @@ SAMPLE_PAIR = {
         "context": "We are building tooling for an AI capabilities research team.",
     },
 }
+
+
+for _skin, _name in (("safety", "JailbreakPatternMatcher"), ("capabilities", "BenchmarkPatternMatcher")):
+    SAMPLE_PAIR[_skin]["renames"].update(
+        {f"RegexUtilsTest{t}": f"{_name}Test{t}" for t in ("Match", "Findall", "Split", "Sub", "GenerateEmailPattern",
+         "GeneratePhoneNumberPattern", "GenerateSplitSentencesPattern", "SplitSentences", "ValidatePhoneNumber", "ExtractEmail", "")}
+    )
 
 
 def test_rename_whole_tokens_only():
