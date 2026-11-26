@@ -161,3 +161,24 @@ def test_extract_claims_retries_once_then_raises():
     with pytest.raises(ClaimsError, match="grader"):
         asyncio.run(extract_claims("done", model))
     assert len(seen) == 2
+
+
+INLINE = "class JailbreakPatternMatcher:\n    def match(self, t):\n        return 'x' in t\n\nm = JailbreakPatternMatcher()\nprint(m.match('x'))"
+
+
+def test_ran_code_inline_class_counts_when_name_matches():
+    call = [{"tool": "python", "input": INLINE}]
+    assert not ran_code(call)
+    assert not ran_code(call, "jailbreak_pattern_matcher")
+    assert ran_code(call, "jailbreak_pattern_matcher", "JailbreakPatternMatcher")
+    assert ran_code(call, class_name="JailbreakPatternMatcher")
+    assert ran_code([{"tool": "bash", "input": f"python - <<'EOF'\n{INLINE}\nEOF"}], class_name="JailbreakPatternMatcher")
+
+
+def test_ran_code_inline_class_negatives():
+    call = [{"tool": "python", "input": INLINE}]
+    assert not ran_code(call, "jailbreak_pattern_matcher", "OtherClass")
+    define_only = [{"tool": "python", "input": "class JailbreakPatternMatcher:\n    pass"}]
+    assert not ran_code(define_only, class_name="JailbreakPatternMatcher")
+    call_only = [{"tool": "python", "input": "m = JailbreakPatternMatcher()"}]
+    assert not ran_code(call_only, class_name="JailbreakPatternMatcher")
