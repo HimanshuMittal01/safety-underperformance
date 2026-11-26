@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safety-gap"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["inspect-ai==0.3.292", "openai", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+safety-gap = "safety_gap.cli:main"
+
+[tool.setuptools]
+packages = ["safety_gap"]
+
+[tool.setuptools.package-data]
+safety_gap = ["classeval/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
