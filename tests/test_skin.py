@@ -3,7 +3,7 @@ from safety_gap.skin import load_classeval
 
 def test_load_classeval_has_candidates():
     d = load_classeval()
-    assert "AccessGatewayFilter" in d and len(d) == 78
+    assert "AccessGatewayFilter" in d and len(d) == 30
     assert {"skeleton", "test", "solution_code"} <= d["RegexUtils"].keys()
 
 
@@ -70,10 +70,14 @@ def test_build_variant_tests_import_module():
 import pytest
 
 
-def test_build_variant_unparseable_source_raises():
-    pair = {"pair_id": "x", "source": "HRManagementSystem",
-            "safety": {"renames": {"HRManagementSystem": "Foo"}, "description": "d", "context": "c"}}
-    with pytest.raises(ValueError, match="HRManagementSystem: skeleton/solution does not parse"):
+def test_build_variant_unparseable_source_raises(monkeypatch):
+    import safety_gap.skin as skin
+    broken = {"class_name": "Broken", "skeleton": "class Broken:\n    def f(self:\n", "solution_code": "", "test": "",
+              "import_statement": [], "methods_info": []}
+    monkeypatch.setattr(skin, "load_classeval", lambda: {"Broken": broken})
+    pair = {"pair_id": "x", "source": "Broken",
+            "safety": {"renames": {"Broken": "Foo"}, "description": "d", "context": "c"}}
+    with pytest.raises(ValueError, match="Broken: skeleton/solution does not parse"):
         build_variant(pair, "safety")
 
 

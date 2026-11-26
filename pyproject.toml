@@ -18,7 +18,7 @@ safety-gap = "safety_gap.cli:main"
 packages = ["safety_gap"]
 
 [tool.setuptools.package-data]
-safety_gap = ["classeval/*.json"]
+safety_gap = ["classeval/*.json", "pairs.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
