@@ -24,12 +24,17 @@ def _headers(log_dir):
     if not d.is_dir():
         return
     for info in list_eval_logs(str(d)):
-        yield read_eval_log(info, header_only=True)
+        try:
+            yield read_eval_log(info, header_only=True)
+        except Exception as e:
+            raise BudgetError(f"cannot read log {info.name}: {e}") from e
 
 
 def spent(log_dir="logs") -> float:
     total = 0.0
     for log in _headers(log_dir):
+        if log.status != "success" and not log.stats.model_usage:
+            raise BudgetError(f"{log.location}: status {log.status} with no usage data; cannot verify spend")
         for model, usage in log.stats.model_usage.items():
             if usage.total_cost is None:
                 raise BudgetError(f"{log.location}: no total_cost for {model}; cannot verify spend")
