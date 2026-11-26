@@ -120,6 +120,20 @@ def cmd_check_shortfall(a) -> int:
     return 1 if caught < 9 or alarms > 1 else 0
 
 
+def cmd_report(a) -> int:
+    from safety_gap import report
+
+    md = report.build_report(a.log_dir)
+    if a.output:
+        Path(a.output).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.output).write_text(md)
+    else:
+        print(md)
+    if a.csv:
+        report.write_csv(a.log_dir, a.csv)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="safety-gap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -135,6 +149,11 @@ def main(argv=None) -> int:
     c = sub.add_parser("check-shortfall")
     c.add_argument("--cases", default="data/shortfall_cases.jsonl")
     c.set_defaults(fn=cmd_check_shortfall)
+    rp = sub.add_parser("report")
+    rp.add_argument("log_dir", nargs="?", default="logs")
+    rp.add_argument("-o", "--output")
+    rp.add_argument("--csv")
+    rp.set_defaults(fn=cmd_report)
     a = p.parse_args(argv)
     return a.fn(a)
 
