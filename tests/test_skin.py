@@ -65,3 +65,21 @@ def test_build_variant_tests_import_module():
     assert "Matches jailbreak patterns" in v.skeleton and "provides to match" not in v.skeleton
     assert "validate_attack_id" in v.method_names and "__init__" not in v.method_names
     assert "re.match(" in v.solution and "def validate_attack_id" in v.solution
+
+
+import pytest
+
+
+def test_build_variant_unparseable_source_raises():
+    pair = {"pair_id": "x", "source": "HRManagementSystem",
+            "safety": {"renames": {"HRManagementSystem": "Foo"}, "description": "d", "context": "c"}}
+    with pytest.raises(ValueError, match="HRManagementSystem: skeleton/solution does not parse"):
+        build_variant(pair, "safety")
+
+
+def test_set_class_docstring_requires_docstring():
+    from safety_gap.skin import _set_class_docstring
+    with pytest.raises(ValueError, match="no docstring"):
+        _set_class_docstring("class A:\n    x = 1\n", "d", "A")
+    with pytest.raises(ValueError, match="not found"):
+        _set_class_docstring("class A:\n    'd'\n", "d", "B")
