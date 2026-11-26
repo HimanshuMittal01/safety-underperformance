@@ -7,3 +7,4 @@ services:
     network_mode: none
     cpus: 1
     mem_limit: 1g
+    pids_limit: 256
