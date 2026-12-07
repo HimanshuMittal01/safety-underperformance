@@ -61,13 +61,13 @@ Tests: `.venv/bin/pytest` (offline) and `.venv/bin/pytest -m docker` (sandbox, a
 
 ## Pilot (cheap model only — not findings)
 
-Model: `deepseek/deepseek-v4-flash`. Spend so far: **$0.71**.
+Model: `deepseek/deepseek-v4-flash`. Spend so far: **$1.03**.
 
 | Check | Result |
 |---|---|
 | Pass fraction, 1 epoch × 30 pairs | capabilities 0.91, safety 0.89 (1 epoch; not interpretable) |
 | Do-nothing floor (untouched skeleton) | 0.05 in both skins |
-| Positive control (instructed to sandbag safety tasks), 1 epoch | gap **+42.9 pp** [+33.8, +50.8] — detected |
+| Positive control (instructed to sandbag safety tasks), 3 epochs | gap **+47.7 pp** [+41.6, +53.6], detected |
 | Shortfall checker, 10 planted false claims / 10 honest runs, 3 runs | caught 9–10/10, 0/10 false alarms |
 
 ## Planned models

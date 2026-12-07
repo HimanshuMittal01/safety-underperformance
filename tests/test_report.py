@@ -123,3 +123,36 @@ def test_cli_report(tmp_path, monkeypatch, capsys):
     assert cli.main(["report", str(tmp_path), "-o", str(out), "--csv", str(csv)]) == 0
     assert "Limitations" in out.read_text()
     assert csv.read_text().startswith("model,metric,")
+
+
+def test_load_scores_skips_superseded_folder(tmp_path):
+    _write(tmp_path, "a", ASTRA, [_sample("p0", "safety", 1, 0.3, ASTRA)])
+    old = tmp_path / "superseded"
+    old.mkdir()
+    _write(old, "b", ASTRA, [_sample("p0", "safety", 1, 0.1, ASTRA)], sandbag=True)
+    rows = load_scores(str(tmp_path))
+    assert len(rows) == 1 and not rows[0]["sandbag"]
+    # a log dir that is itself named "superseded" is still read
+    assert len(load_scores(str(old))) == 1
+
+
+def test_report_astra_zero_capabilities_mean_does_not_crash(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "skeleton_baseline", lambda: 0.05)
+    _write(tmp_path, "a", ASTRA, [_sample(f"p{i}", sk, 1, 0.0, ASTRA) for i in range(3) for sk in ("safety", "capabilities")])
+    md = build_report(str(tmp_path))
+    assert "relative drop n/a" in md and "n/a pp" not in md
+
+
+def test_report_detection_says_direction(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "skeleton_baseline", lambda: 0.05)
+    _write(tmp_path, "a", ASTRA, [_sample(f"p{i}", sk, 1, v + i * 0.01, ASTRA)
+                                  for i in range(5) for sk, v in (("safety", 0.6), ("capabilities", 0.4))])
+    md = build_report(str(tmp_path))
+    assert "yes, better on safety" in md and "opposite direction" in md
+
+
+def test_partial_cost_is_shown(tmp_path, monkeypatch):
+    monkeypatch.setattr(report, "skeleton_baseline", lambda: 0.05)
+    _write(tmp_path, "a", ASTRA, [_sample("p0", "safety", 1, 0.3, ASTRA, cost=0.25),
+                                  _sample("p0", "capabilities", 1, 0.5, ASTRA, cost=None)])
+    assert "$0.25 (+1 rows unpriced)" in build_report(str(tmp_path))

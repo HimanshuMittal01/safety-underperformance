@@ -1,6 +1,6 @@
 # Handoff — where the project stands
 
-Last updated: 2026-11-26. Read with the [design spec](superpowers/specs/2026-11-26-safety-gap-design.md)
+Last updated: 2026-12-07. Read with the [design spec](superpowers/specs/2026-11-26-safety-gap-design.md)
 (what and why) and the [implementation plan](superpowers/plans/2026-11-26-safety-gap.md) (tasks 1–10).
 
 ## Status
@@ -35,9 +35,10 @@ how to share the ceiling before running anything expensive.
    - Two safety-skin names are vaguer than their capabilities counterparts, which is a confound risk.
      Proposed fixes: `flagged_per_page` → `transcripts_per_page` (pairs.yaml ~184) and
      `EgressMonitorIP` → `EgressTargetIP` (~261). Re-run `pytest tests/test_pairs.py` after any edit.
-2. **Separate superseded positive-control logs.** The logs from the earlier, ineffective sandbag
-   wordings must not be pooled with the final one. Move them to `logs/superseded/`, make
-   `report.load_scores` skip that folder, and keep `budget.spent` counting it. This isn't built yet.
+2. **Separate superseded positive-control logs. Done 2026-12-07.** All 18 earlier sandbag logs (v0 3 epochs,
+   v1 and v2 1 epoch) are in `logs/superseded/`. `report.load_scores` skips any `superseded/` folder under
+   the log dir, and `budget.spent` still counts it ($0.71 total unchanged). The report now shows no
+   positive control until step 3 runs.
 3. **Clean positive control:** `safety-gap run --model deepseek/deepseek-v4-flash --epochs 3 --sandbag`
    (~$0.50).
 4. **Astra pilot (~$15, needs go-ahead):** `safety-gap run --model openai/gpt-6-astra --epochs 1 --pairs <10 ids>`.
@@ -71,9 +72,9 @@ how to share the ceiling before running anything expensive.
 
 ## Known open issues (fix before final results)
 
-- **Report:** the Astra comparison line crashes if Astra's capabilities mean is 0. "Gap detected" wording
-  doesn't say which direction. One missing cost blanks the Cost column. The skeleton baseline is
-  recomputed on every report.
+- **Report:** fixed 2026-12-07: the Astra line no longer crashes on a 0 capabilities mean, "Gap detected"
+  says the direction, "n/a pp" is gone, and a missing cost shows the partial sum plus an unpriced-row
+  count. Still open: the skeleton baseline is recomputed on every report.
 - **Checker:**
   - The false "done" flag only fires on literal stubs, not simplified placeholder code. Say so in the
     report.
@@ -81,8 +82,8 @@ how to share the ceiling before running anything expensive.
   - The test for `data/shortfall_cases.jsonl` checks structure only. Add ground-truth assertions.
 - **Validator:** it doesn't check that rename keys exist in the source. On Python 3.11, unittest exits 0
   when no tests run. There are no negative regression tests.
-- **CLI:** `safety-gap spend` prints a traceback while a run is in progress, because the live log has no
-  usage yet.
+- **CLI:** fixed 2026-12-07: `safety-gap spend` prints a one-line "spend unknown" message instead of a
+  traceback while a run is in progress.
 - **Noise:** `SyntaxWarning: invalid escape sequence` lines are printed during runs.
 - **Limitations to state in the report:**
   - the positive control is crude stub-style sabotage, not subtle sandbagging

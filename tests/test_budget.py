@@ -73,3 +73,19 @@ def test_spent_raises_on_corrupt_log(tmp_path):
     (tmp_path / "bad.eval").write_bytes(b"garbage")
     with pytest.raises(BudgetError, match="cannot read"):
         spent(tmp_path)
+
+
+def test_spent_counts_superseded_logs(tmp_path):
+    _log(tmp_path, "a", 1.0)
+    (tmp_path / "superseded").mkdir()
+    _log(tmp_path / "superseded", "b", 2.0)
+    assert spent(tmp_path) == pytest.approx(3.0)
+
+
+def test_cli_spend_in_progress_log_no_traceback(tmp_path, monkeypatch, capsys):
+    from safety_gap import cli
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "logs").mkdir()
+    _log(tmp_path / "logs", "live", 0.0, status="started", usage=False)
+    assert cli.main(["spend"]) == 1
+    assert "spend unknown" in capsys.readouterr().err

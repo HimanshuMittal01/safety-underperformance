@@ -90,7 +90,11 @@ def cmd_run(a) -> int:
 
 
 def cmd_spend(a) -> int:
-    print(f"spent ${budget.spent():.2f} / ${budget.CEILING:.2f}")
+    try:
+        print(f"spent ${budget.spent():.2f} / ${budget.CEILING:.2f}")
+    except budget.BudgetError as e:
+        print(f"spend unknown: {e}. If a run is in progress, try again when it finishes.", file=sys.stderr)
+        return 1
     return 0
 
 
